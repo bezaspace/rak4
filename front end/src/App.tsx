@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
 
-import { BookingUpdates, type BookingUpdate } from "./components/BookingUpdates";
-import { DoctorRecommendations } from "./components/DoctorRecommendations";
 import { startMicCapture, type AudioInputController } from "./lib/audioIn";
 import { AudioPlayer } from "./lib/audioOut";
-import { LiveSocket, type AdherenceReportSavedEvent, type DoctorCard, type ServerEvent } from "./lib/liveSocket";
+import { LiveSocket, type AdherenceReportSavedEvent, type ServerEvent } from "./lib/liveSocket";
 import { SchedulePage } from "./pages/SchedulePage";
+import { DashboardPage } from "./pages/DashboardPage";
+
 
 type ConnectionState = "idle" | "connecting" | "ready" | "error";
 type VoiceVisualState = "idle" | "listening" | "holding" | "awaiting" | "speaking" | "error";
@@ -27,12 +27,10 @@ export default function App() {
   const [state, setState] = useState<ConnectionState>("idle");
   const [warning, setWarning] = useState("");
   const [visualState, setVisualState] = useState<VoiceVisualState>("idle");
-  const [symptomsSummary, setSymptomsSummary] = useState("");
-  const [recommendedDoctors, setRecommendedDoctors] = useState<DoctorCard[]>([]);
-  const [bookingUpdates, setBookingUpdates] = useState<BookingUpdate[]>([]);
   const [isPttActive, setIsPttActive] = useState(false);
   const [liveScheduleSnapshot, setLiveScheduleSnapshot] = useState<ScheduleSnapshotEvent | null>(null);
   const [latestAdherenceEvent, setLatestAdherenceEvent] = useState<AdherenceReportSavedEvent | null>(null);
+
 
   const socket = useMemo(() => new LiveSocket(), []);
   const playerRef = useRef<AudioPlayer | null>(null);
@@ -81,9 +79,6 @@ export default function App() {
     setState("connecting");
     setVisualState("idle");
     setWarning("");
-    setSymptomsSummary("");
-    setRecommendedDoctors([]);
-    setBookingUpdates([]);
     setLiveScheduleSnapshot(null);
     setLatestAdherenceEvent(null);
     markPttActive(false);
@@ -160,15 +155,6 @@ export default function App() {
           }
           return;
         }
-        if (evt.type === "doctor_recommendations") {
-          setSymptomsSummary(evt.symptomsSummary);
-          setRecommendedDoctors(evt.doctors);
-          return;
-        }
-        if (evt.type === "booking_update") {
-          setBookingUpdates((prev) => [...prev, { status: evt.status, message: evt.message, booking: evt.booking }]);
-          return;
-        }
         if (evt.type === "schedule_snapshot") {
           setLiveScheduleSnapshot(evt);
           return;
@@ -179,6 +165,10 @@ export default function App() {
             return;
           }
           setLatestAdherenceEvent(evt);
+        }
+
+        if (evt.type === "partial_transcript") {
+          return;
         }
       },
       onAudioChunk: (chunk) => {
@@ -264,6 +254,8 @@ export default function App() {
     }
   };
 
+
+
   return (
     <main className="app-shell">
       <h1 className="app-title">{appName}</h1>
@@ -273,6 +265,11 @@ export default function App() {
         <NavLink to="/" className={({ isActive }) => (isActive ? "nav-link nav-link-active" : "nav-link")}>
           Voice
         </NavLink>
+
+        <NavLink to="/dashboard" className={({ isActive }) => (isActive ? "nav-link nav-link-active" : "nav-link")}>
+          Dashboard
+        </NavLink>
+
         <NavLink to="/schedule" className={({ isActive }) => (isActive ? "nav-link nav-link-active" : "nav-link")}>
           Schedule
         </NavLink>
@@ -286,9 +283,6 @@ export default function App() {
               state={state}
               visualState={visualState}
               warning={warning}
-              symptomsSummary={symptomsSummary}
-              recommendedDoctors={recommendedDoctors}
-              bookingUpdates={bookingUpdates}
               isPttActive={isPttActive}
               onConnect={connect}
               onDisconnect={disconnect}
@@ -297,6 +291,12 @@ export default function App() {
             />
           }
         />
+
+        <Route
+          path="/dashboard"
+          element={<DashboardPage />}
+        />
+
         <Route
           path="/schedule"
           element={
@@ -317,9 +317,6 @@ function VoiceSessionPage({
   state,
   visualState,
   warning,
-  symptomsSummary,
-  recommendedDoctors,
-  bookingUpdates,
   isPttActive,
   onConnect,
   onDisconnect,
@@ -329,9 +326,6 @@ function VoiceSessionPage({
   state: ConnectionState;
   visualState: VoiceVisualState;
   warning: string;
-  symptomsSummary: string;
-  recommendedDoctors: DoctorCard[];
-  bookingUpdates: BookingUpdate[];
   isPttActive: boolean;
   onConnect: () => Promise<void>;
   onDisconnect: () => Promise<void>;
@@ -399,11 +393,8 @@ function VoiceSessionPage({
 
       <p className="status-text">{statusText}</p>
       {warning ? <p className="warning-text">{warning}</p> : null}
-
-      <div className="conversation-panels">
-        <DoctorRecommendations symptomsSummary={symptomsSummary} doctors={recommendedDoctors} />
-        <BookingUpdates updates={bookingUpdates} />
-      </div>
     </>
   );
 }
+
+

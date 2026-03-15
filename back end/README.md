@@ -29,7 +29,7 @@ Optional `timezone` query param is used for schedule window resolution.
 
 Client -> Server text frames:
 
-- `{"type":"text_input","text":"..."}`
+
 - `{"type":"ptt_start"}` (strict turn start: backend calls `send_activity_start`)
 - `{"type":"ptt_end"}` (strict turn end: backend calls `send_activity_end`)
 - `{"type":"end_turn"}` (legacy alias for strict turn end)

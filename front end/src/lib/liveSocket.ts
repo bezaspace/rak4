@@ -1,32 +1,3 @@
-export type SlotCard = {
-  slotId: string;
-  startIso: string;
-  displayLabel: string;
-  timezone: string;
-  isAvailable: boolean;
-};
-
-export type DoctorCard = {
-  doctorId: string;
-  name: string;
-  specialty: string;
-  experienceYears: number;
-  languages: string[];
-  matchReason: string;
-  slots: SlotCard[];
-};
-
-export type BookingCard = {
-  bookingId: string;
-  doctorId: string;
-  doctorName: string;
-  slotId: string;
-  startIso: string;
-  displayLabel: string;
-  timezone: string;
-  createdAtIso: string;
-};
-
 export type ScheduleItemLatestReport = {
   reportId: string;
   status: "done" | "partial" | "skipped" | "delayed";
@@ -125,18 +96,6 @@ export type ServerEvent =
   | { type: "fallback_completed"; turnId: string; result: "ok" | "failed" }
   | { type: "session_recovering"; mode: string }
   | { type: "error"; message: string }
-  | {
-      type: "doctor_recommendations";
-      requestId: string;
-      symptomsSummary: string;
-      doctors: DoctorCard[];
-    }
-  | {
-      type: "booking_update";
-      status: "confirmed" | "failed" | "unavailable" | "needs_confirmation";
-      booking?: BookingCard;
-      message: string;
-    }
   | ({ type: "schedule_snapshot" } & ScheduleSnapshotPayload)
   | AdherenceReportSavedEvent;
 
